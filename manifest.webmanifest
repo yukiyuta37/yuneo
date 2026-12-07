@@ -1,7 +1,7 @@
 {
  "name": "Yuneo",
- "short_name": "Yuneo"
- "description": "تعلّم الفيزياء مع نيو: دروس وتدريب ومراجعة واختبارات.",
+ "short_name": "Yuneo",
+ "description": "تعلّم الفيزياء مع نيو: دروس وتدريب ومراجعبارات.",
  "lang": "ar",
  "dir": "rtl",
  "start_url": "./index.html",
