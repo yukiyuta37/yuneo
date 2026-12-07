@@ -1510,6 +1510,33 @@ document.addEventListener("input",e=>{const t=e.target.dataset&&e.target.dataset
 document.addEventListener("click",e=>{const b=e.target.closest("[data-fav]");if(!b)return;const s=nfG(),id=b.dataset.fav,k=s.f.indexOf(id);if(k<0)s.f.push(id);else s.f.splice(k,1);store.set(NK(),s);b.textContent=s.f.includes(id)?"⭐ محفوظة":"☆ احفظي للمراجعة"});
 function favView(){const s=nfG(),ids=[...new Set([...s.f,...Object.keys(s.n).filter(k=>s.n[k])])];const nm=id=>{const[i,q]=id.split("-").map(Number);return LS[i]&&LS[i][q]?[LESSONS[i],LS[i][q].t]:["",id]};return `<button class="btn" data-rv="menu">‹ القائمة</button><h2>محفوظاتي وملاحظاتي</h2>${ids.map(id=>{const[l,t]=nm(id);return `<div class="card" style="margin-bottom:8px"><span class="chip">${esc(l)}</span> ${s.f.includes(id)?"⭐":""}<p style="margin:6px 0"><b>${esc(t)}</b></p>${s.n[id]?`<p class="muted" style="margin:4px 0">${esc(s.n[id])}</p>`:""}<button class="btn alt" data-go="lesson-${id}">افتحي الوحدة</button></div>`}).join("")||"<p class='muted'>لا توجد محفوظات بعد. استعملي زر «احفظي للمراجعة» وصندوق الملاحظات داخل أي وحدة.</p>"}`}
 
+/* ===== مساعد نيو: بحث محلي دائمًا + ذكاء اصطناعي عبر الوسيط عند توفره ===== */
+let NEO_API="https://yuneo-ai-worker.yuki-yuta37.workers.dev";
+const NEOID=(SECTIONS.find(s=>/مساعد/.test(s.t))||{}).id;
+const nz=s=>String(s).replace(/[\u064B-\u0652\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").toLowerCase();
+const STOP=new Set(["ما","ماذا","هي","هو","في","من","علي","على","عن","الي","هل","كيف","لماذا","متي","ان","لا","ثم","هذا","هذه","كل","اي","اشرحي","اشرح","وضحي","اخبريني","ممكن","لو","اذا","عند","يعني"].map(nz));
+const toks=s=>nz(s).split(/[^\p{L}\p{N}]+/u).map(w=>w.replace(/^(وال|بال|لل|ال)/,"")).filter(w=>w.length>1&&!STOP.has(w));
+let NIDX=null;const devId=()=>{let d=store.get("pj_dev");if(!d){d=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now());store.set("pj_dev",d)}return d};
+function nidx(){if(NIDX)return NIDX;const o=[];TERMS.forEach(t=>o.push({t:t[1],x:t[2],l:t[0]}));
+ LD.forEach((d,i)=>{if(!d)return;(d.laws||[]).forEach(l=>o.push({t:strip(l[0]),x:strip(l[0]+": "+l[1]+". "+(l[2]||"")+" "+(l[3]||"")),l:i}));(d.syms||[]).forEach(s=>o.push({t:strip(s[0])+" — "+strip(s[1]),x:strip(s[1]+" ("+(s[2]||"")+"): "+s[3]),l:i}))});
+ LS.forEach((L,i)=>L&&L.forEach((u,q)=>u.b.forEach(b=>{if(b[0]==="p")o.push({t:u.t,x:strip(b[1]),l:i,u:q})})));
+ o.forEach(e=>{e.k=new Set(toks(e.t+" "+e.x));e.tk=new Set(toks(e.t))});return NIDX=o}
+function retrieve(q,n=4){const ws=toks(q);if(!ws.length)return[];return nidx().map(e=>{let s=0;ws.forEach(w=>{if(e.k.has(w))s+=2;if(e.tk.has(w))s+=3;else if(w.length>3)for(const k of e.k){if(k.length>3&&(k.startsWith(w)||w.startsWith(k))){s+=1;break}}});return[s,e]}).filter(x=>x[0]>=3).sort((a,b)=>b[0]-a[0]).slice(0,n).map(x=>x[1])}
+let CH={m:[],busy:false};
+const chLinks=c=>c.slice(0,2).map(e=>`<div class="card" style="margin:6px 0"><span class="chip">${esc(LESSONS[e.l]||"")}</span><p style="margin:4px 0;font-size:.9rem"><b>${esc(e.t)}</b><br>${esc(e.x.slice(0,200))}${e.x.length>200?"…":""}</p>${e.u!=null?`<button class="btn alt" data-go="lesson-${e.l}-${e.u}">افتحي الوحدة</button>`:""}</div>`).join("");
+function chatView(){const sg=["ما الفرق بين التداخل البناء والهدام؟","اشرحي قانون سنل","متى يحدث الانعكاس الكلي؟"];
+ return `<section class="hero">${neo(CH.busy?"think":"explain")}<div><h1 style="margin:0">مساعد نيو</h1><div class="bubble">${NEO_API?"اسألي عن أي شيء في دروسك وأنا معك.":"أبحث لك الآن داخل دروسك وقاموسك."}</div></div></section>
+ <div id="chm">${CH.m.map(m=>m.r==="u"?`<div style="display:flex;justify-content:flex-end;margin:8px 0"><div class="card" style="max-width:85%;background:var(--sky-soft)">${esc(m.t)}</div></div>`:`<div style="margin:8px 0"><div class="card" style="max-width:95%"><div style="white-space:pre-wrap">${esc(m.t)}</div>${m.c?chLinks(m.c):""}</div></div>`).join("")}${CH.busy?`<p class="muted">نيو يفكر…</p>`:""}</div>
+ ${CH.m.length?"":`<p class="muted">جرّبي أن تسألي:</p>${sg.map(s=>`<button class="opt" data-ch="q" data-t="${esc(s)}">${esc(s)}</button>`).join("")}`}
+ <div style="display:flex;gap:8px;margin-top:10px"><input id="chi" class="sr" maxlength="300" placeholder="اكتبي سؤالك هنا..." autocomplete="off" style="flex:1"><button class="btn" data-ch="send" ${CH.busy?"disabled":""}>إرسال</button></div>
+ <p class="muted" style="font-size:.8rem;margin-top:8px">قد يخطئ نيو أحيانًا، فراجعي كتابك أو معلمتك. لا تكتبي بياناتك الشخصية.</p>`}
+async function chAsk(q){q=q.trim().slice(0,300);if(q.length<2||CH.busy)return;CH.m.push({r:"u",t:q});CH.busy=true;view.innerHTML=chatView();const c=retrieve(q);let a=null;
+ if(NEO_API&&navigator.onLine){try{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),30000),r=await fetch(NEO_API+"/ask",{method:"POST",signal:ac.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({q,ctx:c.map(e=>(e.t+": "+e.x).slice(0,600)),hist:CH.m.slice(-6,-1).map(m=>({r:m.r,t:m.t.slice(0,400)})),dev:devId()})});clearTimeout(tm);const j=await r.json();if(j.ok)a=j.a;else if(j.code==="limit")a="وصلتِ لحد أسئلة اليوم معي 🌙 جرّبي القاموس ومكتبة القوانين، وأنا بانتظارك غدًا."}catch(e){}}
+ if(a==null)a=c.length?"هذا ما وجدته لك في دروسك:":"لم أجد شيئًا مناسبًا في دروسك. جرّبي كلمات أخرى، أو افتحي القاموس.";
+ CH.m.push({r:"n",t:a,c:c.length?c:null});CH.busy=false;if(location.hash==="#"+NEOID){view.innerHTML=chatView();const i=document.getElementById("chi");if(i)i.focus();window.scrollTo(0,document.body.scrollHeight)}}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-ch]");if(!b||location.hash!=="#"+NEOID)return;if(b.dataset.ch==="q")chAsk(b.dataset.t);else if(b.dataset.ch==="send"){const i=document.getElementById("chi");const v=i.value;i.value="";chAsk(v)}});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="chi"){const v=e.target.value;e.target.value="";chAsk(v)}});
+
 function lesson(i){
   return `<button class="back" data-go="journey">‹ رجوع للخريطة</button>
   <h1>${i+1}. ${LESSONS[i]}</h1>
@@ -1546,6 +1573,7 @@ function route(){
   else if(h==="review") out=reviewView();
   else if(h==="achievements") out=achView();
   else if(h===EXID) out=exView();
+  else if(h===NEOID) out=chatView();
   else if(SECTIONS.some(s=>s.id===h)) out=placeholder(h);
   else {cur="home"; out=home();}
   renderTabs(cur); view.innerHTML=out; window.scrollTo(0,0);
