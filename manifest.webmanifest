@@ -1,15 +1,15 @@
 {
  "name": "Yuneo",
  "short_name": "Yuneo",
- "description": "تعلّم الفيزياء مع نيو: دروس وتدريب ومراجعبارات.",
+ "description": "تعلّم الفيزياء مع نيو: دروس وتدريب ومراجعة واختبارات.",
  "lang": "ar",
  "dir": "rtl",
  "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
- "background_color": "#f3f8fd",
- "theme_color": "#2d9cdb",
+ "background_color": "#1a1f63",
+ "theme_color": "#1a1f63",
  "icons": [
   {
    "src": "icons/icon-192.png",
